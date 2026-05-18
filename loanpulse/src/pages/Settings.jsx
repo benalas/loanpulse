@@ -1,46 +1,29 @@
 import { useState } from 'react'
 import { X, Plus } from 'lucide-react'
+import { USER } from '../data'
 
 export default function SettingsPage() {
-  const [emails, setEmails] = useState(['carlos@loans.com', 'assistant@loans.com'])
+  const [emails, setEmails] = useState(USER.emails)
   const [newEmail, setNewEmail] = useState('')
-  const [toggles, setToggles] = useState({
-    instant: true,
-    digest:  true,
-    sms:     true,
-    cold:    true,
-  })
+  const [toggles, setToggles] = useState({ instant: true, digest: true, sms: true, cold: true })
   const [minScore, setMinScore] = useState('640')
   const [loanTypes, setLoanTypes] = useState(['Purchase', 'Refinance'])
+  const [saved, setSaved] = useState(false)
 
-  function removeEmail(e) {
-    setEmails(prev => prev.filter(x => x !== e))
-  }
+  function removeEmail(e) { setEmails(prev => prev.filter(x => x !== e)) }
   function addEmail() {
-    const trimmed = newEmail.trim()
-    if (trimmed && !emails.includes(trimmed)) {
-      setEmails(prev => [...prev, trimmed])
-      setNewEmail('')
-    }
+    const t = newEmail.trim()
+    if (t && !emails.includes(t)) { setEmails(prev => [...prev, t]); setNewEmail('') }
   }
   function toggleLoan(type) {
-    setLoanTypes(prev =>
-      prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
-    )
+    setLoanTypes(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type])
   }
+  function handleSave() { setSaved(true); setTimeout(() => setSaved(false), 2000) }
 
   const Toggle = ({ id }) => (
-    <button
-      onClick={() => setToggles(p => ({ ...p, [id]: !p[id] }))}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${
-        toggles[id] ? 'bg-brand-500' : 'bg-gray-200'
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-          toggles[id] ? 'translate-x-6' : 'translate-x-1'
-        }`}
-      />
+    <button onClick={() => setToggles(p => ({ ...p, [id]: !p[id] }))}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${toggles[id] ? 'bg-brand-500' : 'bg-gray-200'}`}>
+      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${toggles[id] ? 'translate-x-6' : 'translate-x-1'}`} />
     </button>
   )
 
@@ -70,7 +53,14 @@ export default function SettingsPage() {
         <p className="text-sm text-gray-500 mt-0.5">Configure who gets alerted and how</p>
       </div>
 
-      {/* Email addresses */}
+      <Section title="Your Info">
+        <Row label="Name" sub={USER.name} right={null} />
+        <Row label="Company" sub={USER.company} right={null} />
+        <Row label="License #" sub={USER.licenseNumber} right={null} />
+        <Row label="Location" sub={USER.location} right={null} />
+        <Row label="Phone" sub={USER.phone} right={null} />
+      </Section>
+
       <Section title="Email Addresses">
         <div className="px-6 py-4">
           <p className="text-xs text-gray-400 mb-3">Alerts sent instantly to all addresses below when a new lead arrives</p>
@@ -78,82 +68,42 @@ export default function SettingsPage() {
             {emails.map(e => (
               <div key={e} className="flex items-center gap-1.5 bg-gray-100 px-3 py-1.5 rounded-lg text-sm text-gray-700">
                 {e}
-                <button onClick={() => removeEmail(e)} className="text-gray-400 hover:text-gray-600">
-                  <X size={12} />
-                </button>
+                <button onClick={() => removeEmail(e)} className="text-gray-400 hover:text-gray-600"><X size={12} /></button>
               </div>
             ))}
           </div>
           <div className="flex gap-2">
-            <input
-              type="email"
-              value={newEmail}
-              onChange={e => setNewEmail(e.target.value)}
+            <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && addEmail()}
               placeholder="Add email address..."
-              className="flex-1 text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400"
-            />
-            <button onClick={addEmail} className="btn-primary">
-              <Plus size={14} /> Add
-            </button>
+              className="flex-1 text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400" />
+            <button onClick={addEmail} className="btn-primary"><Plus size={14} /> Add</button>
           </div>
         </div>
       </Section>
 
-      {/* Alert types */}
       <Section title="Alert Types">
-        <Row
-          label="Instant lead alert"
-          sub="Email within seconds of a new lead"
-          right={<Toggle id="instant" />}
-        />
-        <Row
-          label="Daily digest"
-          sub="Summary email every morning at 8am"
-          right={<Toggle id="digest" />}
-        />
-        <Row
-          label="SMS text alerts"
-          sub="Text your phone for leads scored 700+"
-          right={<Toggle id="sms" />}
-        />
-        <Row
-          label="Going-cold reminder"
-          sub="Alert if a new lead isn't called within 2 hours"
-          right={<Toggle id="cold" />}
-        />
+        <Row label="Instant lead alert" sub="Email within seconds of a new lead" right={<Toggle id="instant" />} />
+        <Row label="Daily digest" sub="Summary email every morning at 8am" right={<Toggle id="digest" />} />
+        <Row label="SMS text alerts" sub={`Text ${USER.phone} for leads scored 700+`} right={<Toggle id="sms" />} />
+        <Row label="Going-cold reminder" sub="Alert if a new lead isn't called within 2 hours" right={<Toggle id="cold" />} />
       </Section>
 
-      {/* Lead filters */}
       <Section title="Lead Filters">
-        <Row
-          label="Minimum credit score"
-          sub="Only receive leads at or above this range"
+        <Row label="Minimum credit score" sub="Only receive leads at or above this range"
           right={
-            <select
-              value={minScore}
-              onChange={e => setMinScore(e.target.value)}
-              className="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            >
-              {['600','620','640','660','680','700','720'].map(s => (
-                <option key={s} value={s}>{s}+</option>
-              ))}
+            <select value={minScore} onChange={e => setMinScore(e.target.value)}
+              className="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+              {['600','620','640','660','680','700','720'].map(s => <option key={s} value={s}>{s}+</option>)}
             </select>
           }
         />
         <div className="px-6 py-4">
           <p className="text-sm font-medium text-gray-900 mb-3">Loan types</p>
           <div className="flex flex-wrap gap-2">
-            {['Purchase', 'Refinance', 'HELOC', 'Cash-out Refi'].map(type => (
-              <button
-                key={type}
-                onClick={() => toggleLoan(type)}
-                className={`px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors ${
-                  loanTypes.includes(type)
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'
-                }`}
-              >
+            {['Purchase','Refinance','HELOC','Cash-out Refi'].map(type => (
+              <button key={type} onClick={() => toggleLoan(type)}
+                className={`px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors ${loanTypes.includes(type) ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'}`}>
                 {type}
               </button>
             ))}
@@ -161,8 +111,8 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <button className="btn-primary w-full justify-center py-3">
-        Save Settings
+      <button onClick={handleSave} className={`w-full py-3 rounded-xl text-sm font-medium transition-colors flex items-center justify-center ${saved ? 'bg-green-500 text-white' : 'bg-gray-900 hover:bg-gray-800 text-white'}`}>
+        {saved ? '✓ Settings Saved' : 'Save Settings'}
       </button>
     </div>
   )
